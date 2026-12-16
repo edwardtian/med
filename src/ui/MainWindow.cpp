@@ -97,6 +97,7 @@ void MainWindow::setupUi() {
     scanButton_ = findChild<QPushButton*>("scanButton");
     filterButton_ = findChild<QPushButton*>("filterButton");
     QPushButton* processButton = findChild<QPushButton*>("process");
+    QPushButton* scanEditButton = findChild<QPushButton*>("scanEdit");
     QPushButton* scanAddButton = findChild<QPushButton*>("scanAdd");
     QPushButton* scanAddAllButton = findChild<QPushButton*>("scanAddAll");
     QPushButton* scanClearButton = findChild<QPushButton*>("scanClear");
@@ -109,6 +110,7 @@ void MainWindow::setupUi() {
     if (scanButton_) connect(scanButton_, &QPushButton::clicked, this, &MainWindow::onScanClicked);
     if (filterButton_) connect(filterButton_, &QPushButton::clicked, this, &MainWindow::onFilterClicked);
     if (processButton) connect(processButton, &QPushButton::clicked, this, &MainWindow::onSelectProcessClicked);
+    if (scanEditButton) connect(scanEditButton, &QPushButton::clicked, this, &MainWindow::onEditScanAddressClicked);
     if (scanAddButton) connect(scanAddButton, &QPushButton::clicked, this, &MainWindow::onAddToStoreClicked);
     if (scanAddAllButton) connect(scanAddAllButton, &QPushButton::clicked, this, &MainWindow::onAddAllToStoreClicked);
     if (scanClearButton) connect(scanClearButton, &QPushButton::clicked, this, &MainWindow::onScanClearClicked);
@@ -455,6 +457,28 @@ void MainWindow::addWatchedAddress(const WatchedAddress& wa) {
     lockItem->setData(wa.locked, Qt::EditRole);
     items << lockItem;
     storeModel_->appendRow(items);
+}
+
+void MainWindow::onEditScanAddressClicked() {
+    if (!scanTreeView_ || !memEditor_) return;
+
+    auto selection = scanTreeView_->selectionModel()->selectedRows();
+    int row = -1;
+    if (!selection.isEmpty()) {
+        row = selection.first().row();
+    } else if (scanTreeView_->currentIndex().isValid()) {
+        row = scanTreeView_->currentIndex().row();
+    }
+    if (row < 0 || row >= (int)namedScans_.getActiveResults().size()) return;
+
+    Address addr = namedScans_.getActiveResults()[row].address;
+    memEditor_->setBaseAddress(addr);
+    memEditor_->show();
+    memEditor_->raise();
+    memEditor_->activateWindow();
+
+    auto geo = geometry();
+    memEditor_->move(geo.center() - memEditor_->rect().center());
 }
 
 void MainWindow::onAddToStoreClicked() {
